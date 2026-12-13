@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="hi-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>[hidden]{display:none!important}</style>
+<title>Alvida, Deep</title>
+<meta name="claude:search" content="An animated goodbye card for a friend. Sky lanterns rise through a night sky while farewell lines in Hinglish appear one at a time. Tap to move ahead or replay.">
+<link href="https://fonts.googleapis.com/css2?family=Kalam:wght@400;700&family=Mukta:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* layout: full-screen night sky, one line of message at centre, lanterns behind */
+:root{--sky:#14193a;--dusk:#4a2f5e;--ink:#fff4e0;--glow:#ffb65c;--soft:#c9bfe0;color-scheme:dark}
+html,body{height:100%}
+body{margin:0;background:var(--sky);color:var(--ink);font-family:Mukta,sans-serif;overflow:hidden}
+main{position:relative;height:100%;background:linear-gradient(var(--sky) 35%,var(--dusk));display:flex;flex-direction:column;align-items:center;justify-content:center;padding-left:24px;padding-right:24px;box-sizing:border-box;text-align:center;cursor:pointer}
+canvas{position:absolute;inset:0;width:100%;height:100%}
+#line{position:relative;font:700 clamp(1.8rem,7vw,3rem)/1.45 Kalam,cursive;max-width:18ch;text-shadow:0 2px 18px var(--sky);min-height:4.4em;display:flex;align-items:center;justify-content:center;transition:opacity .7s,transform .7s}
+#line.out{opacity:0;transform:translateY(14px)}
+button{position:relative;font:600 1rem Mukta,sans-serif;background:var(--glow);color:var(--sky);border:0;border-radius:99px;padding:12px 26px;margin-top:24px;cursor:pointer}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+#again{background:transparent;color:var(--ink);border:1px solid var(--soft);margin-top:10px}
+#snd{position:absolute;top:16px;right:16px;margin:0;padding:8px 14px;font-size:.85rem;background:transparent;color:var(--soft);border:1px solid var(--soft)}
+small{position:absolute;bottom:20px;color:var(--soft)}
+</style>
+</head>
+<body>
+<main id="stage">
+<canvas id="c" aria-hidden="true"></canvas>
+<div id="line" aria-live="polite">Deep, tumhare liye
+kuch hai 💌</div>
+<button id="open">Kholo</button>
+<button id="wishb" hidden>Deep ke liye dua udao</button>
+<button id="again" hidden>Phir se dekho</button>
+<small id="hint" hidden>Screen par tap karo, dil udenge</small>
+<button id="snd" hidden aria-pressed="true">♪ Music on</button>
+</main>
+<script>
+const NAAM="Deep";
+const lines=[NAAM+",\ntumse kuch kehna tha…","Deep matlab diya,\naur diye jahan bhi rahen\nroshni dete hain.","Tumhare saath bitaya\nhar pal yaad rahega.","Wo baatein, wo hansi,\nwo chhoti-moti ladaiyan…","Sab ke liye\ndil se shukriya.","Jahan bhi raho,\nkhush raho, aage badho.","Alvida, "+NAAM+".\nApna khayal rakhna. 🤍"];
+const line=document.getElementById('line'),again=document.getElementById('again'),hint=document.getElementById('hint');
+line.style.whiteSpace='pre-line';
+const wishb=document.getElementById('wishb');
+const wishes=["Khush raho, hamesha 🌼","Har sapna poora ho ✨","Sehat aur sukoon mile 🌿","Muskurati rehna 😊"];
+let w=0,big=[];
+let i=0,timer,swap;
+function show(n){clearTimeout(timer);clearTimeout(swap);i=n;line.classList.add('out');
+ swap=setTimeout(()=>{line.textContent=lines[n];line.classList.remove('out');
+ const last=n===lines.length-1;again.hidden=!last;wishb.hidden=!last;if(last)burst(W/2,H*.75,50);
+ if(!last)timer=setTimeout(()=>show(n+1),3800)},600)}
+const open=document.getElementById('open'),snd=document.getElementById('snd');
+let started=false,ac,music,on=true,note=0,bits=[];
+// slow original minor-key piece: soft strings, piano melody, echo
+const chords=[[220,261.63,329.63],[174.61,220,261.63],[146.83,174.61,220],[164.81,207.65,246.94]];
+const melody=[[659.25,0,587.33,523.25,0,493.88,523.25,0],[523.25,0,440,0,523.25,587.33,523.25,0],[587.33,0,523.25,440,0,349.23,440,0],[493.88,0,0,415.3,0,493.88,0,0]];
+let out;
+function tone(f,type,d,v,att){const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();
+ o.type=type;o.frequency.value=f;
+ g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+att);g.gain.exponentialRampToValueAtTime(.0001,t+d);
+ o.connect(g).connect(out);o.start(t);o.stop(t+d+.1)}
+function ping(){if(!on||!ac)return;
+ if(!out){out=ac.createGain();out.connect(ac.destination);
+  const echo=ac.createDelay(1),fb=ac.createGain();echo.delayTime.value=.42;fb.gain.value=.34;
+  out.connect(echo);echo.connect(fb).connect(echo);echo.connect(ac.destination)}
+ const n=Math.floor(note/8)%4,k=note%8;
+ if(k===0){tone(chords[n][0]/2,'sine',6,.1,.8);for(const f of chords[n]){tone(f,'sine',6,.035,1.6);tone(f*1.004,'sine',6,.025,1.8)}}
+ if(melody[n][k]){tone(melody[n][k],'triangle',2.6,.07,.03);tone(melody[n][k]*2,'sine',1.4,.012,.02)}
+ note++}
+function burst(px,py,n){if(still)return;for(let k=0;k<n;k++)bits.push({x:px,y:py,vx:(Math.random()-.5)*3,vy:-1-Math.random()*2.5,a:1,s:14+Math.random()*16})}
+open.onclick=e=>{e.stopPropagation();started=true;open.hidden=true;hint.hidden=false;
+ try{ac=new(window.AudioContext||window.webkitAudioContext)();ac.resume();snd.hidden=false;ping();music=setInterval(ping,620)}catch(_){}
+ burst(W/2,H/2,30);show(0)};
+snd.onclick=e=>{e.stopPropagation();on=!on;if(out)out.gain.value=on?1:0;snd.textContent=on?'♪ Music on':'♪ Music off';snd.setAttribute('aria-pressed',on)};
+document.getElementById('stage').onclick=e=>{if(!started)return;burst(e.clientX,e.clientY,8);if(i<lines.length-1)show(i+1)};
+again.onclick=e=>{e.stopPropagation();w=0;big=[];show(0)};
+wishb.onclick=e=>{e.stopPropagation();const t=wishes[w++%wishes.length];line.textContent=t;burst(W/2,H*.75,20);if(!still)big.push({y:H+60,x:W*(.25+Math.random()*.5)})};
+const c=document.getElementById('c'),x=c.getContext('2d');
+let W,H;function size(){const d=devicePixelRatio||1;W=c.clientWidth;H=c.clientHeight;c.width=W*d;c.height=H*d;x.setTransform(d,0,0,d,0,0)}
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const stars=Array.from({length:90},()=>[Math.random(),Math.random(),Math.random()*6]);
+const lamps=Array.from({length:14},(_,k)=>({x:Math.random(),y:Math.random()*1.3,s:.5+Math.random()*.8,p:k}));
+function draw(t){x.clearRect(0,0,W,H);
+ for(const[a,b,p]of stars){x.globalAlpha=.35+.35*Math.sin(t/700+p);x.fillStyle='#fff4e0';x.fillRect(a*W,b*H*.8,2,2)}
+ for(const l of lamps){if(!still){l.y-=.0007*l.s;if(l.y<-.1){l.y=1.1;l.x=Math.random()}}
+  const px=l.x*W+Math.sin(t/1400+l.p)*14,py=l.y*H,s=l.s*16;
+  const g=x.createRadialGradient(px,py,0,px,py,s*3);g.addColorStop(0,'rgba(255,182,92,.45)');g.addColorStop(1,'rgba(255,182,92,0)');
+  x.globalAlpha=.85;x.fillStyle=g;x.fillRect(px-s*3,py-s*3,s*6,s*6);
+  x.fillStyle='#ffb65c';x.beginPath();x.moveTo(px-s*.7,py-s*.8);x.quadraticCurveTo(px,py-s*1.3,px+s*.7,py-s*.8);x.lineTo(px+s*.45,py+s*.7);x.lineTo(px-s*.45,py+s*.7);x.fill();
+  x.fillStyle='#fff4e0';x.fillRect(px-s*.2,py+s*.35,s*.4,s*.3)}
+ big=big.filter(b=>b.y>-80);
+ for(const b of big){b.y-=1.4;x.globalAlpha=1;x.shadowColor='#ffb65c';x.shadowBlur=30;x.fillStyle='#ffb65c';
+  x.beginPath();x.moveTo(b.x-30,b.y-34);x.quadraticCurveTo(b.x,b.y-56,b.x+30,b.y-34);x.lineTo(b.x+20,b.y+30);x.lineTo(b.x-20,b.y+30);x.fill();
+  x.shadowBlur=0;x.fillStyle='#14193a';x.font='700 18px Kalam,cursive';x.textAlign='center';x.fillText(NAAM,b.x,b.y);x.textAlign='start'}
+ bits=bits.filter(b=>b.a>0);
+ for(const b of bits){b.x+=b.vx;b.y+=b.vy;b.vy+=.012;b.a-=.008;x.globalAlpha=Math.max(0,b.a);x.font=b.s+'px serif';x.fillText('🤍',b.x,b.y)}
+ x.globalAlpha=1;if(!still)requestAnimationFrame(draw)}
+addEventListener('resize',()=>{size();if(still)draw(0)});
+size();requestAnimationFrame(draw);
+</script>
+</body>
+</html>
